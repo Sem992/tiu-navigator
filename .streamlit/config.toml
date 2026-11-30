@@ -4,3 +4,7 @@ backgroundColor = "#0A1128"
 secondaryBackgroundColor = "#1C274C"
 textColor = "#FFFFFF"
 font = "sans serif"
+
+[server]
+# Отдаёт папку static/ по адресу /app/static/ — там manifest и иконки приложения (PWA)
+enableStaticServing = true

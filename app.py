@@ -4,8 +4,39 @@ from streamlit_folium import st_folium
 from urllib.parse import quote
 import html
 import time
+from pathlib import Path
+import streamlit.components.v1 as components
 
-st.set_page_config(page_title="ТИУ НАВИГАТОР", page_icon="🎓", layout="wide", initial_sidebar_state="expanded")
+_ICON_DIR = Path(__file__).parent / "static" / "icons"
+st.set_page_config(
+    page_title="ТИУ НАВИГАТОР",
+    page_icon=str(_ICON_DIR / "icon-192.png") if (_ICON_DIR / "icon-192.png").exists() else "🎓",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+# PWA: Streamlit не даёт править <head>, поэтому manifest и иконку для iOS подключаем скриптом.
+# Файлы лежат в static/ и раздаются по /app/static/ (enableStaticServing в .streamlit/config.toml).
+components.html("""<script>
+(function () {
+  try {
+    var d = window.parent.document;
+    if (d.head.querySelector('link[rel="manifest"]')) return;
+    var base = window.parent.location.pathname.replace(/[^/]*$/, '');
+    var s = base + 'app/static/';
+    function add(tag, attrs) {
+      var el = d.createElement(tag);
+      for (var k in attrs) el.setAttribute(k, attrs[k]);
+      d.head.appendChild(el);
+    }
+    add('link', {rel: 'manifest', href: s + 'manifest.json'});
+    add('link', {rel: 'apple-touch-icon', href: s + 'icons/apple-touch-icon.png'});
+    add('meta', {name: 'theme-color', content: '#0A1128'});
+    add('meta', {name: 'apple-mobile-web-app-title', content: 'ТИУ Навигатор'});
+    add('meta', {name: 'mobile-web-app-capable', content: 'yes'});
+  } catch (e) {}
+})();
+</script>""", height=0)
 
 QUESTIONS_DATA = [
   {
