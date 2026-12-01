@@ -17,23 +17,32 @@ st.set_page_config(
 
 # PWA: Streamlit не даёт править <head>, поэтому manifest и иконку для iOS подключаем скриптом.
 # Файлы лежат в static/ и раздаются по /app/static/ (enableStaticServing в .streamlit/config.toml).
+# На Streamlit Community Cloud приложение открыто внутри страницы-обёртки (тот же домен): браузер и iOS
+# берут иконку именно у неё, поэтому теги добавляются и в неё (window.top), и в страницу приложения.
 components.html("""<script>
 (function () {
   try {
-    var d = window.parent.document;
-    if (d.head.querySelector('link[rel="manifest"]')) return;
-    var base = window.parent.location.pathname.replace(/[^/]*$/, '');
-    var s = base + 'app/static/';
-    function add(tag, attrs) {
-      var el = d.createElement(tag);
-      for (var k in attrs) el.setAttribute(k, attrs[k]);
-      d.head.appendChild(el);
-    }
-    add('link', {rel: 'manifest', href: s + 'manifest.json'});
-    add('link', {rel: 'apple-touch-icon', href: s + 'icons/apple-touch-icon.png'});
-    add('meta', {name: 'theme-color', content: '#0A1128'});
-    add('meta', {name: 'apple-mobile-web-app-title', content: 'ТИУ Навигатор'});
-    add('meta', {name: 'mobile-web-app-capable', content: 'yes'});
+    var inner = window.parent;
+    var base = inner.location.origin + inner.location.pathname.replace(/[^/]*$/, '') + 'app/static/';
+    var docs = [inner.document];
+    try { if (window.top !== inner && window.top.document) docs.push(window.top.document); } catch (e) {}
+    docs.forEach(function (d) {
+      if (d.head.querySelector('link[data-tiu-pwa]')) return;
+      d.head.querySelectorAll('link[rel="manifest"],link[rel="apple-touch-icon"],meta[name="theme-color"]')
+        .forEach(function (el) { el.parentNode.removeChild(el); });
+      function add(tag, attrs) {
+        var el = d.createElement(tag);
+        for (var k in attrs) el.setAttribute(k, attrs[k]);
+        el.setAttribute('data-tiu-pwa', '1');
+        d.head.appendChild(el);
+      }
+      add('link', {rel: 'manifest', href: base + 'manifest.json'});
+      add('link', {rel: 'apple-touch-icon', href: base + 'icons/apple-touch-icon.png'});
+      add('meta', {name: 'theme-color', content: '#0A1128'});
+      add('meta', {name: 'apple-mobile-web-app-title', content: 'ТИУ Навигатор'});
+      add('meta', {name: 'apple-mobile-web-app-capable', content: 'yes'});
+      add('meta', {name: 'mobile-web-app-capable', content: 'yes'});
+    });
   } catch (e) {}
 })();
 </script>""", height=0)
